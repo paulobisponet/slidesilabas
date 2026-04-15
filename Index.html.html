@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Sílabas Mágicas — Apresentação | Prof. Paulo Bispo</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --c1:#ff6b6b;--c2:#4ecdc4;--c3:#ffe66d;--c4:#a29bfe;--c5:#fd79a8;--c6:#55efc4;
+  --dark:#0d0d1a;--dark2:#12122a;--gold:#f9ca24;
+  --slide-w:100vw;--slide-h:100vh;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--dark);font-family:'Nunito',sans-serif;touch-action:pan-y;}
+
+/* ─── CANVAS BG ─── */
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+
+/* ─── SLIDESHOW WRAPPER ─── */
+#slideshow{position:fixed;inset:0;z-index:1;}
+.slide{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:clamp(12px,3vw,40px);
+  opacity:0;pointer-events:none;
+  transition:opacity .5s ease,transform .5s cubic-bezier(.22,1,.36,1);
+  transform:translateX(60px);
+  overflow:hidden;
+}
+.slide.active{opacity:1;pointer-events:all;transform:translateX(0);}
+.slide.exit-left{opacity:0;transform:translateX(-60px);}
+
+/* ─── NAV BAR ─── */
+#nav-bar{
+  position:fixed;bottom:0;left:0;right:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 20px 14px;
+  background:linear-gradient(to top,rgba(0,0,0,.85),transparent);
+}
+.nav-btn{
+  font-family:'Fredoka One',cursive;font-size:16px;border:none;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);
+  color:#fff;padding:10px 22px;border-radius:50px;cursor:pointer;
+  transition:all .2s;backdrop-filter:blur(8px);
+}
+.nav-btn:hover{background:rgba(255,255,255,.2);}
+.nav-btn:active{transform:scale(.93);}
+.nav-btn.primary{background:linear-gradient(135deg,var(--c1),#ee5a24);border:none;
+  box-shadow:0 4px 16px rgba(255,107,107,.4);}
+#slide-counter{font-family:'Fredoka One',cursive;color:rgba(255,255,255,.55);font-size:15px;text-align:center;line-height:1.3;}
+#progress-bar{position:fixed;top:0;left:0;height:4px;background:linear-gradient(90deg,var(--c1),var(--c3),var(--c2));
+  transition:width .4s ease;z-index:200;border-radius:0 4px 4px 0;}
+
+/* ─── MODO BADGE ─── */
+#modo-badge{position:fixed;top:12px;right:14px;z-index:200;
+  font-family:'Fredoka One',cursive;font-size:13px;
+  background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.15);
+  color:rgba(255,255,255,.6);padding:6px 14px;border-radius:50px;cursor:pointer;
+  backdrop-filter:blur(8px);transition:all .25s;}
+#modo-badge:hover{background:rgba(255,255,255,.1);color:#fff;}
+
+/* ─── ESCOLA HEADER ─── */
+.escola-tag{font-size:12px;letter-spacing:3px;text-transform:uppercase;
+  color:rgba(255,255,255,.35);margin-bottom:8px;text-align:center;}
+
+/* ─── TITLES ─── */
+.slide-title{
+  font-family:'Fredoka One',cursive;
+  font-size:clamp(36px,7vw,80px);
+  color:#fff;text-align:center;line-height:1.1;margin-bottom:10px;
+}
+.slide-title .hl{color:var(--gold);}
+.slide-title .hl2{color:var(--c2);}
+.slide-title .hl3{color:var(--c1);}
+.slide-sub{font-size:clamp(15px,2.5vw,22px);color:rgba(255,255,255,.65);text-align:center;max-width:700px;line-height:1.6;}
+
+/* ─── MASCOTE ─── */
+.mascote-wrap{position:relative;width:clamp(80px,14vw,140px);height:clamp(80px,14vw,140px);margin:0 auto 10px;}
+.mascote{width:100%;height:100%;animation:mascote-float 3s ease-in-out infinite;}
+@keyframes mascote-float{0%,100%{transform:translateY(0) rotate(-3deg);}50%{transform:translateY(-12px) rotate(3deg);}}
+.mascote-speech{
+  position:absolute;top:-50px;left:50%;transform:translateX(-50%);
+  background:white;color:#333;font-size:clamp(11px,2vw,14px);font-weight:700;
+  padding:8px 14px;border-radius:14px;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.2);
+  animation:speech-pop .4s cubic-bezier(.175,.885,.32,1.275) forwards;
+}
+.mascote-speech::after{content:'';position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);
+  border:8px solid transparent;border-top-color:white;border-bottom:none;}
+@keyframes speech-pop{from{opacity:0;transform:translateX(-50%) scale(.7);}to{opacity:1;transform:translateX(-50%) scale(1);}}
+
+/* ─── SILABA CHIPS ─── */
+.sil-row{display:flex;gap:clamp(6px,1.5vw,14px);flex-wrap:wrap;justify-content:center;align-items:center;}
+.sil-chip{
+  font-family:'Fredoka One',cursive;
+  font-size:clamp(26px,5vw,52px);
+  padding:clamp(8px,1.5vw,16px) clamp(14px,2.5vw,28px);
+  border-radius:16px;color:#fff;
+  transform:scale(0) rotate(-10deg);
+  transition:transform .45s cubic-bezier(.175,.885,.32,1.275);
+}
+.sil-chip.show{transform:scale(1) rotate(0deg);}
+.sil-chip.pop{animation:chip-pop .3s ease;}
+@keyframes chip-pop{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+.c0{background:var(--c1);}.c1{background:var(--c2);}.c2{background:var(--c3);color:#333 !important;}
+.c3{background:var(--c4);}.c4{background:var(--c5);}
+
+/* ─── REVEAL ELEMENTS ─── */
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .5s ease,transform .5s ease;}
+.reveal.show{opacity:1;transform:translateY(0);}
+[data-delay="1"].reveal{transition-delay:.15s;}
+[data-delay="2"].reveal{transition-delay:.3s;}
+[data-delay="3"].reveal{transition-delay:.45s;}
+[data-delay="4"].reveal{transition-delay:.6s;}
+[data-delay="5"].reveal{transition-delay:.75s;}
+
+/* ─── CONCEPT CARDS ─── */
+.concept-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;width:100%;max-width:720px;}
+.concept-card{
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);
+  border-radius:18px;padding:18px 12px;text-align:center;
+  transition:transform .25s,background .25s;cursor:pointer;
+}
+.concept-card:hover{transform:translateY(-4px) scale(1.03);background:rgba(255,255,255,.13);}
+.concept-card .cc-num{font-family:'Fredoka One',cursive;font-size:34px;margin-bottom:6px;}
+.concept-card .cc-title{font-family:'Fredoka One',cursive;font-size:16px;color:#fff;margin-bottom:4px;}
+.concept-card .cc-ex{font-size:13px;color:rgba(255,255,255,.5);}
+.concept-card .cc-sils{display:flex;gap:5px;justify-content:center;margin-top:8px;flex-wrap:wrap;}
+.cc-sil{font-family:'Fredoka One',cursive;font-size:16px;padding:4px 10px;border-radius:8px;color:#fff;}
+
+/* ─── REGRA CARDS ─── */
+.regra-list{display:flex;flex-direction:column;gap:12px;width:100%;max-width:680px;}
+.regra-card{
+  background:rgba(255,255,255,.06);border-left:4px solid;border-radius:0 14px 14px 0;
+  padding:14px 18px;display:flex;align-items:center;gap:14px;
+}
+.regra-icon{font-size:32px;flex-shrink:0;}
+.regra-text{color:#fff;font-size:clamp(14px,2.2vw,18px);line-height:1.5;}
+.regra-text strong{font-size:1.1em;}
+
+/* ─── QUIZ INTERATIVO ─── */
+.quiz-box{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+  border-radius:22px;padding:24px;width:100%;max-width:700px;text-align:center;}
+.quiz-question{font-family:'Fredoka One',cursive;font-size:clamp(20px,4vw,32px);color:#fff;margin-bottom:6px;}
+.quiz-word{font-family:'Fredoka One',cursive;font-size:clamp(40px,7vw,72px);color:var(--gold);margin:10px 0;}
+.quiz-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;}
+.q-opt{
+  font-family:'Fredoka One',cursive;font-size:clamp(20px,3.5vw,28px);
+  padding:clamp(12px,2vw,18px);border-radius:14px;
+  border:2px solid rgba(255,255,255,.15);background:rgba(255,255,255,.07);
+  color:#fff;cursor:pointer;transition:all .25s;
+}
+.q-opt:hover{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.3);transform:scale(1.03);}
+.q-opt.correct{background:rgba(78,205,196,.3);border-color:var(--c2);animation:shake-ok .4s ease;}
+.q-opt.wrong{background:rgba(255,107,107,.25);border-color:var(--c1);}
+.q-opt.disabled{pointer-events:none;}
+@keyframes shake-ok{0%,100%{transform:scale(1)}30%{transform:scale(1.08)}70%{transform:scale(.96)}}
+.quiz-feedback{font-family:'Fredoka One',cursive;font-size:clamp(18px,3vw,26px);margin-top:14px;
+  min-height:40px;transition:all .3s;}
+
+/* ─── PALMAS SLIDE ─── */
+.palmas-area{
+  font-family:'Fredoka One',cursive;font-size:clamp(60px,12vw,120px);text-align:center;
+  cursor:pointer;user-select:none;
+  transition:transform .1s;filter:drop-shadow(0 0 20px rgba(255,230,100,.4));
+}
+.palmas-area:active{transform:scale(.85);}
+.palmas-count{font-family:'Fredoka One',cursive;font-size:clamp(28px,5vw,52px);color:var(--gold);}
+.palmas-hint{color:rgba(255,255,255,.4);font-size:clamp(13px,2vw,18px);margin-top:8px;}
+.palma-fly{position:fixed;font-size:36px;pointer-events:none;z-index:500;
+  animation:palma-rise 1.4s ease-out forwards;}
+@keyframes palma-rise{0%{opacity:1;transform:translateY(0) scale(1);}100%{opacity:0;transform:translateY(-180px) scale(1.6);}}
+
+/* ─── WORD BUILDER (ditado interativo) ─── */
+.word-builder{background:white;border-radius:22px;padding:clamp(18px,3vw,28px);
+  width:100%;max-width:700px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.25);}
+.wb-label{font-size:12px;letter-spacing:3px;color:#aaa;text-transform:uppercase;margin-bottom:8px;}
+.wb-sils{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;min-height:70px;align-items:center;}
+.wb-full{font-family:'Fredoka One',cursive;font-size:clamp(34px,6vw,56px);color:#1a1a2e;
+  opacity:0;transition:opacity .5s;}
+.wb-full.show{opacity:1;}
+.wb-count{font-size:17px;color:#666;opacity:0;transition:opacity .5s;margin-top:6px;}
+.wb-count.show{opacity:1;}
+.wb-count strong{color:var(--c1);font-size:21px;}
+
+/* ─── DICAS PROFESSOR ─── */
+.prof-tip{
+  background:rgba(249,202,36,.1);border:1px solid rgba(249,202,36,.25);
+  border-radius:14px;padding:12px 18px;max-width:700px;width:100%;
+}
+.prof-tip .pt-label{font-weight:800;font-size:13px;color:var(--gold);margin-bottom:3px;}
+.prof-tip .pt-text{font-size:clamp(13px,2vw,15px);color:rgba(255,255,255,.7);font-style:italic;}
+
+/* ─── FINAL / PARABENS ─── */
+.star-field{position:absolute;inset:0;overflow:hidden;pointer-events:none;}
+.star-big{position:absolute;font-size:clamp(20px,4vw,40px);animation:star-spin 4s linear infinite;}
+@keyframes star-spin{from{transform:rotate(0deg) scale(1);}to{transform:rotate(360deg) scale(1.1);}}
+
+/* ─── BG VARIANTS ─── */
+.bg-dark{background:radial-gradient(ellipse at 30% 40%,rgba(162,155,254,.12) 0%,transparent 60%),
+  radial-gradient(ellipse at 70% 60%,rgba(78,205,196,.08) 0%,transparent 60%),var(--dark);}
+.bg-warm{background:radial-gradient(ellipse at 50% 30%,rgba(249,202,36,.12) 0%,transparent 60%),
+  radial-gradient(ellipse at 20% 70%,rgba(255,107,107,.1) 0%,transparent 60%),#0d0d1a;}
+.bg-cool{background:radial-gradient(ellipse at 60% 40%,rgba(78,205,196,.14) 0%,transparent 60%),
+  radial-gradient(ellipse at 30% 60%,rgba(162,155,254,.1) 0%,transparent 60%),#0a0a1a;}
+.bg-festa{background:radial-gradient(ellipse at 50% 50%,rgba(249,202,36,.18) 0%,transparent 55%),
+  radial-gradient(ellipse at 10% 20%,rgba(255,107,107,.15) 0%,transparent 45%),
+  radial-gradient(ellipse at 90% 80%,rgba(78,205,196,.15) 0%,transparent 45%),#0d0d1a;}
+
+/* ─── PARTICLES ─── */
+.particle{position:fixed;border-radius:50%;pointer-events:none;z-index:800;
+  animation:part-fly 1.8s ease-out forwards;}
+@keyframes part-fly{0%{opacity:1;transform:translate(0,0) scale(1);}100%{opacity:0;transform:var(--ptx) var(--pty) scale(0);}}
+
+/* ─── TOAST ─── */
+#toast{position:fixed;top:18px;left:50%;transform:translateX(-50%) translateY(-90px);
+  z-index:9999;background:rgba(0,0,0,.88);color:#fff;font-family:'Fredoka One',cursive;
+  font-size:17px;padding:13px 26px;border-radius:50px;transition:transform .35s cubic-bezier(.22,1,.36,1);
+  pointer-events:none;white-space:nowrap;border:1px solid rgba(255,255,255,.12);}
+#toast.show{transform:translateX(-50%) translateY(0);}
+
+/* ─── MODO ALUNO OVERLAY ─── */
+#modo-aluno-badge{display:none;position:fixed;top:12px;left:12px;z-index:200;
+  background:rgba(78,205,196,.15);border:1px solid rgba(78,205,196,.35);
+  color:var(--c2);font-family:'Fredoka One',cursive;font-size:13px;
+  padding:6px 16px;border-radius:50px;}
+
+/* ─── SCROLL BUTTONS (atividades longas) ─── */
+.scroll-wrap{width:100%;max-width:720px;max-height:70vh;overflow-y:auto;padding-right:4px;}
+.scroll-wrap::-webkit-scrollbar{width:4px;}
+.scroll-wrap::-webkit-scrollbar-track{background:rgba(255,255,255,.05);}
+.scroll-wrap::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:4px;}
+
+@media(max-width:480px){
+  .quiz-opts{grid-template-columns:1fr;}
+  .concept-grid{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+<div id="progress-bar" style="width:0%"></div>
+<div id="toast"></div>
+<button id="modo-badge" onclick="toggleModo()">👨‍🏫 Modo Professor</button>
+<div id="modo-aluno-badge">👨‍🎓 Modo Aluno</div>
+
+<!-- ═══════════════════════════════════════════════
+     SLIDES
+═══════════════════════════════════════════════ -->
+<div id="slideshow">
+
+<!-- ─── SLIDE 0: CAPA ─── -->
+<div class="slide active bg-dark" id="s0">
+  <div class="star-field" id="star-field-capa"></div>
+  <div class="escola-tag reveal" data-delay="1">🏫 E.M. Maria José Massena Matias</div>
+
+  <div class="mascote-wrap reveal" data-delay="2">
+    <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" class="mascote">
+      <circle cx="60" cy="55" r="38" fill="#ffe66d"/>
+      <ellipse cx="60" cy="95" rx="28" ry="18" fill="#4ecdc4"/>
+      <circle cx="48" cy="50" r="7" fill="white"/><circle cx="72" cy="50" r="7" fill="white"/>
+      <circle cx="50" cy="51" r="3.5" fill="#333"/><circle cx="74" cy="51" r="3.5" fill="#333"/>
+      <circle cx="52" cy="49" r="1.5" fill="white"/><circle cx="76" cy="49" r="1.5" fill="white"/>
+      <path d="M48 67 Q60 76 72 67" stroke="#333" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <ellipse cx="43" cy="60" rx="6" ry="4" fill="#ffb7b2"/>
+      <ellipse cx="77" cy="60" rx="6" ry="4" fill="#ffb7b2"/>
+      <rect x="34" y="30" width="8" height="14" rx="4" fill="#ff6b6b" transform="rotate(-15 34 30)"/>
+      <rect x="78" y="28" width="8" height="14" rx="4" fill="#ff6b6b" transform="rotate(15 78 28)"/>
+    </svg>
+    <div class="mascote-speech">Olá, turma! 👋</div>
+  </div>
+
+  <div class="slide-title reveal" data-delay="3">
+    Sílabas<br><span class="hl">Mágicas!</span>
+  </div>
+  <div class="slide-sub reveal" data-delay="4">
+    Uma aventura no mundo das palavras ✨
+  </div>
+  <div style="margin-top:18px;" class="reveal" data-delay="5">
+    <div class="sil-row">
+      <div class="sil-chip c0" id="cap0">SÍ</div>
+      <div class="sil-chip c1" id="cap1">LA</div>
+      <div class="sil-chip c2" id="cap2">BAS</div>
+    </div>
+  </div>
+  <div style="margin-top:20px;color:rgba(255,255,255,.35);font-size:14px;font-family:'Fredoka One',cursive;" class="reveal" data-delay="5">
+    Prof. Paulo Bispo &nbsp;•&nbsp; Ensino Fundamental I
+  </div>
+</div>
+
+<!-- ─── SLIDE 1: O QUE É SÍLABA? ─── -->
+<div class="slide bg-warm" id="s1">
+  <div class="mascote-wrap reveal" style="width:80px;height:80px;" data-delay="1">
+    <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" class="mascote">
+      <circle cx="60" cy="55" r="38" fill="#ffe66d"/>
+      <ellipse cx="60" cy="95" rx="28" ry="18" fill="#a29bfe"/>
+      <circle cx="48" cy="50" r="7" fill="white"/><circle cx="72" cy="50" r="7" fill="white"/>
+      <circle cx="50" cy="51" r="3.5" fill="#333"/><circle cx="74" cy="51" r="3.5" fill="#333"/>
+      <path d="M48 67 Q60 76 72 67" stroke="#333" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <ellipse cx="43" cy="60" rx="6" ry="4" fill="#ffb7b2"/><ellipse cx="77" cy="60" rx="6" ry="4" fill="#ffb7b2"/>
+    </svg>
+    <div class="mascote-speech">Vamos aprender!</div>
+  </div>
+
+  <div class="slide-title reveal" data-delay="1">O que é uma <span class="hl">Sílaba?</span></div>
+
+  <div class="slide-sub reveal" data-delay="2" style="margin-bottom:20px;">
+    Sílaba é cada <strong style="color:var(--gold);">"batidinha"</strong> que fazemos ao falar uma palavra!
+  </div>
+
+  <div class="reveal" data-delay="3" style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:22px;max-width:680px;width:100%;text-align:center;">
+    <div style="font-size:clamp(13px,2vw,16px);color:rgba(255,255,255,.55);margin-bottom:12px;">
+      👐 COLOQUE A MÃO EMBAIXO DO QUEIXO E FALE:
+    </div>
+    <div class="sil-row" id="demo-queixo" style="cursor:pointer;" onclick="animQueixo()">
+      <div class="sil-chip c0 show">CA</div>
+      <div class="sil-chip c1 show">SA</div>
+    </div>
+    <div style="font-family:'Fredoka One',cursive;font-size:clamp(28px,5vw,42px);color:rgba(255,255,255,.25);margin-top:8px;letter-spacing:4px;">CASA</div>
+    <div style="margin-top:10px;color:rgba(255,255,255,.4);font-size:14px;">👆 Toque para ver!</div>
+  </div>
+
+  <div class="reveal" data-delay="4" style="margin-top:16px;background:rgba(249,202,36,.1);border-left:4px solid var(--gold);border-radius:0 14px 14px 0;padding:14px 18px;max-width:680px;width:100%;">
+    <div style="font-family:'Fredoka One',cursive;color:var(--gold);font-size:16px;margin-bottom:4px;">💡 Dica do Prof. Paulo:</div>
+    <div style="color:rgba(255,255,255,.7);font-size:clamp(14px,2vw,16px);font-style:italic;">
+      "Pessoal, toda vez que o queixo desce, é uma sílaba! Vamos contar juntos?"
+    </div>
+  </div>
+</div>
+
+<!-- ─── SLIDE 2: TIPOS DE PALAVRAS ─── -->
+<div class="slide bg-cool" id="s2">
+  <div class="slide-title reveal" data-delay="1">Tipos de <span class="hl2">Palavras</span></div>
+  <div class="slide-sub reveal" data-delay="1" style="margin-bottom:16px;">Cada palavra tem um nome especial conforme o número de sílabas!</div>
+
+  <div class="concept-grid reveal" data-delay="2">
+    <div class="concept-card" onclick="popCard(this,'c0')">
+      <div class="cc-num">1️⃣</div>
+      <div class="cc-title">Monossílaba</div>
+      <div class="cc-ex">1 sílaba</div>
+      <div class="cc-sils"><span class="cc-sil" style="background:var(--c1)">PÃO</span></div>
+    </div>
+    <div class="concept-card" onclick="popCard(this,'c2')">
+      <div class="cc-num">2️⃣</div>
+      <div class="cc-title">Dissílaba</div>
+      <div class="cc-ex">2 sílabas</div>
+      <div class="cc-sils">
+        <span class="cc-sil" style="background:var(--c3);color:#333">CA</span>
+        <span class="cc-sil" style="background:var(--c2)">SA</span>
+      </div>
+    </div>
+    <div class="concept-card" onclick="popCard(this,'c1')">
+      <div class="cc-num">3️⃣</div>
+      <div class="cc-title">Trissílaba</div>
+      <div class="cc-ex">3 sílabas</div>
+      <div class="cc-sils">
+        <span class="cc-sil" style="background:var(--c4)">CA</span>
+        <span class="cc-sil" style="background:var(--c1)">DE</span>
+        <span class="cc-sil" style="background:var(--c2)">LA</span>
+      </div>
+    </div>
+    <div class="concept-card" onclick="popCard(this,'c4')">
+      <div class="cc-num">4️⃣</div>
+      <div class="cc-title">Polissílaba</div>
+      <div class="cc-ex">4 ou mais sílabas</div>
+      <div class="cc-sils">
+        <span class="cc-sil" style="background:var(--c5)">BOR</span>
+        <span class="cc-sil" style="background:var(--c1)">BO</span>
+        <span class="cc-sil" style="background:var(--c3);color:#333">LE</span>
+        <span class="cc-sil" style="background:var(--c2)">TA</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="reveal" data-delay="4" style="margin-top:14px;">
+    <div class="prof-tip">
+      <div class="pt-label">💬 Prof. Paulo diz:</div>
+      <div class="pt-text">"Toque em cada card para ver! Qual tipo tem mais sílabas?"</div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── SLIDE 3: COMO SEPARAR ─── -->
+<div class="slide bg-dark" id="s3">
+  <div class="slide-title reveal" data-delay="1">Como <span class="hl3">Separar</span> Sílabas?</div>
+
+  <div class="regra-list reveal" data-delay="2" style="margin-top:10px;">
+    <div class="regra-card" style="border-color:var(--c2);">
+      <div class="regra-icon">👏</div>
+      <div class="regra-text">
+        <strong>Bata palmas!</strong> Cada palma = uma sílaba.<br>
+        <span style="color:rgba(255,255,255,.55);">BO — LA = 2 palmas = dissílaba</span>
+      </div>
+    </div>
+    <div class="regra-card" style="border-color:var(--gold);">
+      <div class="regra-icon">🫦</div>
+      <div class="regra-text">
+        <strong>Mão no queixo!</strong> Cada vez que desce = sílaba.<br>
+        <span style="color:rgba(255,255,255,.55);">Fale devagar e sinta!</span>
+      </div>
+    </div>
+    <div class="regra-card" style="border-color:var(--c1);">
+      <div class="regra-icon">🎵</div>
+      <div class="regra-text">
+        <strong>Cante a palavra!</strong> A melodia revela as partes.<br>
+        <span style="color:rgba(255,255,255,.55);">CA — DE — LA — (3 notas = 3 sílabas)</span>
+      </div>
+    </div>
+    <div class="regra-card" style="border-color:var(--c4);">
+      <div class="regra-icon">👁️</div>
+      <div class="regra-text">
+        <strong>Procure as vogais!</strong> Cada sílaba tem pelo menos 1 vogal.<br>
+        <span style="color:rgba(255,255,255,.55);">A, E, I, O, U = pistas das sílabas!</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── SLIDE 4: QUIZ 1 ─── -->
+<div class="slide bg-warm" id="s4">
+  <div class="slide-title reveal" data-delay="1">⚡ Quiz <span class="hl">Rápido!</span></div>
+
+  <div class="quiz-box reveal" data-delay="2">
+    <div class="quiz-question">Quantas sílabas tem:</div>
+    <div class="quiz-word" id="q1-word">MESA</div>
+    <div class="sil-row" id="q1-sils" style="margin-bottom:10px;min-height:50px;"></div>
+    <div class="quiz-opts" id="q1-opts">
+      <button class="q-opt" onclick="answerQ(this,'q1',1)">1️⃣ Uma</button>
+      <button class="q-opt" onclick="answerQ(this,'q1',2)">2️⃣ Duas</button>
+      <button class="q-opt" onclick="answerQ(this,'q1',3)">3️⃣ Três</button>
+      <button class="q-opt" onclick="answerQ(this,'q1',4)">4️⃣ Quatro</button>
+    </div>
+    <div class="quiz-feedback" id="q1-fb"></div>
+  </div>
+
+  <div class="reveal" data-delay="3" style="margin-top:14px;">
+    <div class="prof-tip">
+      <div class="pt-label">💬 Prof. Paulo:</div>
+      <div class="pt-text">"Bata palmas junto comigo: ME — SA! Quantas batidas?"</div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── SLIDE 5: PALMAS ATIVIDADE ─── -->
+<div class="slide bg-cool" id="s5">
+  <div class="slide-title reveal" data-delay="1">Atividade das <span class="hl2">Palmas!</span></div>
+  <div class="slide-sub reveal" data-delay="2">Cada vez que você bate palmas, revela uma sílaba!</div>
+
+  <div class="word-builder reveal" data-delay="3">
+    <div class="wb-label" id="wb-lbl">PALAVRA 1 DE 6</div>
+    <div class="wb-sils" id="wb-sils"></div>
+    <div class="wb-full" id="wb-full"></div>
+    <div class="wb-count" id="wb-count"></div>
+  </div>
+
+  <div style="margin-top:20px;text-align:center;" class="reveal" data-delay="4">
+    <div class="palmas-area" onclick="wbClap()" id="palma-btn">👏</div>
+    <div class="palmas-hint">Toque para bater palmas e revelar!</div>
+    <div style="margin-top:12px;display:flex;gap:10px;justify-content:center;">
+      <button onclick="wbNext()" style="font-family:'Fredoka One',cursive;font-size:16px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;padding:10px 24px;border-radius:50px;cursor:pointer;">Próxima Palavra ➜</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── SLIDE 6: QUIZ 2 ─── -->
+<div class="slide bg-dark" id="s6">
+  <div class="slide-title reveal" data-delay="1">🎯 Desafio <span class="hl">do Dia!</span></div>
+
+  <div class="quiz-box reveal" data-delay="2">
+    <div class="quiz-question">Separe corretamente:</div>
+    <div class="quiz-word" id="q2-word">BORBOLETA</div>
+    <div class="quiz-opts" id="q2-opts" style="grid-template-columns:1fr;">
+      <button class="q-opt" onclick="answerQ(this,'q2','a')">A) BOR — BO — LE — TA</button>
+      <button class="q-opt" onclick="answerQ(this,'q2','b')">B) BO — RBO — LE — TA</button>
+      <button class="q-opt" onclick="answerQ(this,'q2','c')">C) B — OR — B — OL — ETA</button>
+      <button class="q-opt" onclick="answerQ(this,'q2','d')">D) BORB — OLE — TA</button>
+    </div>
+    <div class="quiz-feedback" id="q2-fb"></div>
+  </div>
+
+  <div class="reveal" data-delay="3" style="margin-top:14px;">
+    <div class="prof-tip">
+      <div class="pt-label">💬 Prof. Paulo:</div>
+      <div class="pt-text">"Vamos bater palmas juntos: BOR — BO — LE — TA! Quantas?"</div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── SLIDE 7: EXEMPLOS NÍVEL FÁCIL ─── -->
+<div class="slide bg-warm" id="s7">
+  <div class="slide-title reveal" data-delay="1">⭐ Nível <span class="hl">Fácil</span></div>
+  <div class="slide-sub reveal" data-delay="1" style="margin-bottom:16px;">2 sílabas — Dissílabas!</div>
+
+  <div class="reveal" data-delay="2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;max-width:720px;width:100%;">
+    <div class="concept-card" onclick="popCard(this,'c0')">
+      <div style="font-size:36px;margin-bottom:6px;">🏠</div>
+      <div class="cc-sils"><span class="cc-sil" style="background:var(--c1)">CA</span><span class="cc-sil" style="background:var(--c2)">SA</span></div>
+    </div>
+    <div class="concept-card" onclick="popCard(this,'c1')">
+      <div style="font-size:36px;margin-bottom:6px;">⚽</div>
+      <div class="cc-sils"><span class="cc-sil" style="background:var(--c4)">BO</span><span class="cc-sil" style="background:var(--c1)">LA</span></div>
+    </div>
+    <div class="concept-card" onclick="popCard(this,'c2')">
+      <div style="font-size:36px;margin-bottom:6px;">🦆</div>
+      <div class="cc-sils"><span class="cc-sil" style="background:var(--c3);color:#333">PA</span><span class="cc-sil" style="background:var(--c5)">TO</span></div>
+    </div>
+    <div class="concept-card" onclick="popCard(this,'c3')">
+      <div style="font-size:36px;margin-bottom:6px;">🍴</div>
+      <div class="cc-sils"><span class="cc-sil" style="background:var(--c2)">FA</span><span class="cc-sil" style="background:var(--c4)">CA</span></div>
+    </div>
+    <div class="concept-card" onclick="popCard(this,'c4')">
+      <div style="font-size:36px;margin-bottom:6px;">🌊</div>
+      <div class="cc-sils"><span class="cc-sil" style="background:var(--c1)">LA</span><span class="cc-sil" style="background:var(--c2)">GO</span></div>
+    </div>
+    <div class="concept-card" onclick="popCard(this,'c0')">
+      <div style="font-size:36px;margin-bottom:6px;">🪑</div>
+      <div class="cc-sils"><span class="cc-sil" style="background:var(--c5)">ME</span><span class="cc-sil" style="background:var(--c3);color:#333">SA</span></div>
+    </div>
+  </div>
+  <div class="reveal" data-delay="3" style="margin-top:14px;">
+    <div class="prof-tip">
+      <div class="pt-label">💬 Prof. Paulo:</div>
+      <div class="pt-text">"Toque em cada palavra! Repitam em voz alta comigo!"</div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── SLIDE 8: EXEMPLOS NÍVEL MÉDIO ─── -->
+<div class="slide bg-cool" id="s8">
+  <div class="slide-title reveal" data-delay="1">⭐⭐ Nível <span class="hl2">Médio</span></div>
+  <div class="slide-sub reveal" data-delay="1" style="margin-bottom:16px;">3 sílabas — Trissílabas!</div>
+
+  <div class="reveal" data-delay="2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;max-width:720px;width:100%;">
+    <div class="concept-card" onclick="popCard(this,'c0')">
+      <div style="font-size:34px;margin-bottom:6px;">🐕</div>
+      <div class="cc-sils"><span class="cc-sil" style="background:var(--c1)">CA</span><span class="cc-sil" style="background:var(--c2)">DE</span><span class="cc-sil" style="background:var(--c4)">LA</span></div>
+    </div>
+    <div class="concept-card" onclick="popCard(this,'c1')">
+      <div style="font-size:34px;margin-bottom:6px;">🪟</div>
+      <div class="cc-sils"><span class="cc-sil" style="background:var(--c5)">JA</span><span class="cc-sil" style="background:var(--c1)">NE</span><span class="cc-sil" style="background:var(--c3);color:#333">LA</span></div>
+    </div>
+    <div class="concept-card" onclick="popCard(this,'c2')">
+      <div style="font-size:34px;margin-bottom:6px;">✏️</div>
+      <div class="cc-sils"><span class="cc-sil" style="background:var(--c2)">CA</span><span class="cc-sil" style="background:var(--c4)">NE</span><span class="cc-sil" style="background:var(--c1)">TA</span></div>
+    </div>
+    <div class="concept-card" onclick="popCard(this,'c3')">
+      <div style="font-size:34px;margin-bottom:6px;">👟</div>
+      <div class="cc-sils"><span class="cc-sil" style="background:var(--c4)">SA</span><span class="cc-sil" style="background:var(--c1)">PA</span><span class="cc-sil" style="background:var(--c2)">TO</span></div>
+    </div>
+    <div class="concept-card" onclick="popCard(this,'c4')">
+      <div style="font-size:34px;margin-bottom:6px;">🧑</div>
+      <div class="cc-sils"><span class="cc-sil" style="background:var(--c1)">ME</span><span class="cc-sil" style="background:var(--c3);color:#333">NI</span><span class="cc-sil" style="background:var(--c5)">NO</span></div>
+    </div>
+    <div class="concept-card" onclick="popCard(this,'c0')">
+      <div style="font-size:34px;margin-bottom:6px;">🐔</div>
+      <div class="cc-sils"><span class="cc-sil" style="background:var(--c2)">GA</span><span class="cc-sil" style="background:var(--c4)">LI</span><span class="cc-sil" style="background:var(--c1)">NHA</span></div>
+    </div>
+  </div>
+  <div class="reveal" data-delay="3" style="margin-top:14px;">
+    <div class="prof-tip"><div class="pt-label">💬 Prof. Paulo:</div>
+      <div class="pt-text">"3 sílabas! Toque nos cards e batam palmas junto!"</div></div>
+  </div>
+</div>
+
+<!-- ─── SLIDE 9: EXEMPLOS NÍVEL DIFÍCIL ─── -->
+<div class="slide bg-dark" id="s9">
+  <div class="slide-title reveal" data-delay="1">⭐⭐⭐ Nível <span class="hl3">Difícil</span></div>
+  <div class="slide-sub reveal" data-delay="1" style="margin-bottom:16px;">4 ou mais sílabas — Polissílabas!</div>
+
+  <div class="reveal" data-delay="2" style="display:flex;flex-direction:column;gap:12px;max-width:700px;width:100%;">
+    <div class="concept-card" onclick="popCard(this,'c0')" style="flex-direction:row;display:flex;align-items:center;gap:14px;text-align:left;">
+      <div style="font-size:38px;flex-shrink:0;">🦋</div>
+      <div><div style="font-family:'Fredoka One',cursive;color:#fff;font-size:16px;margin-bottom:6px;">BORBOLETA</div>
+        <div class="cc-sils" style="justify-content:flex-start;">
+          <span class="cc-sil" style="background:var(--c1)">BOR</span><span class="cc-sil" style="background:var(--c2)">BO</span><span class="cc-sil" style="background:var(--c3);color:#333">LE</span><span class="cc-sil" style="background:var(--c4)">TA</span>
+        </div></div>
+    </div>
+    <div class="concept-card" onclick="popCard(this,'c1')" style="flex-direction:row;display:flex;align-items:center;gap:14px;text-align:left;">
+      <div style="font-size:38px;flex-shrink:0;">📺</div>
+      <div><div style="font-family:'Fredoka One',cursive;color:#fff;font-size:16px;margin-bottom:6px;">TELEVISÃO</div>
+        <div class="cc-sils" style="justify-content:flex-start;">
+          <span class="cc-sil" style="background:var(--c4)">TE</span><span class="cc-sil" style="background:var(--c1)">LE</span><span class="cc-sil" style="background:var(--c2)">VI</span><span class="cc-sil" style="background:var(--c5)">SÃO</span>
+        </div></div>
+    </div>
+    <div class="concept-card" onclick="popCard(this,'c2')" style="flex-direction:row;display:flex;align-items:center;gap:14px;text-align:left;">
+      <div style="font-size:38px;flex-shrink:0;">😊</div>
+      <div><div style="font-family:'Fredoka One',cursive;color:#fff;font-size:16px;margin-bottom:6px;">FELICIDADE</div>
+        <div class="cc-sils" style="justify-content:flex-start;">
+          <span class="cc-sil" style="background:var(--c1)">FE</span><span class="cc-sil" style="background:var(--c3);color:#333">LI</span><span class="cc-sil" style="background:var(--c4)">CI</span><span class="cc-sil" style="background:var(--c2)">DA</span><span class="cc-sil" style="background:var(--c5)">DE</span>
+        </div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── SLIDE 10: QUIZ FINAL ─── -->
+<div class="slide bg-warm" id="s10">
+  <div class="slide-title reveal" data-delay="1">🏆 Desafio <span class="hl">Final!</span></div>
+
+  <div class="quiz-box reveal" data-delay="2">
+    <div class="quiz-question">Que tipo de palavra é FELICIDADE?</div>
+    <div class="sil-row" style="margin:10px 0;">
+      <div class="sil-chip c0 show" style="font-size:22px;padding:8px 14px;">FE</div>
+      <div class="sil-chip c1 show" style="font-size:22px;padding:8px 14px;">LI</div>
+      <div class="sil-chip c2 show" style="font-size:22px;padding:8px 14px;color:#333">CI</div>
+      <div class="sil-chip c3 show" style="font-size:22px;padding:8px 14px;">DA</div>
+      <div class="sil-chip c4 show" style="font-size:22px;padding:8px 14px;">DE</div>
+    </div>
+    <div class="quiz-opts" id="q3-opts">
+      <button class="q-opt" onclick="answerQ(this,'q3','a')">Monossílaba</button>
+      <button class="q-opt" onclick="answerQ(this,'q3','b')">Dissílaba</button>
+      <button class="q-opt" onclick="answerQ(this,'q3','c')">Trissílaba</button>
+      <button class="q-opt" onclick="answerQ(this,'q3','d')">Polissílaba</button>
+    </div>
+    <div class="quiz-feedback" id="q3-fb"></div>
+  </div>
+</div>
+
+<!-- ─── SLIDE 11: PARABÉNS / FINAL ─── -->
+<div class="slide bg-festa" id="s11">
+  <div class="star-field" id="star-field-final"></div>
+
+  <div class="mascote-wrap reveal" data-delay="1" style="width:110px;height:110px;">
+    <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" class="mascote">
+      <circle cx="60" cy="55" r="38" fill="#ffe66d"/>
+      <ellipse cx="60" cy="95" rx="28" ry="18" fill="#ff6b6b"/>
+      <circle cx="48" cy="50" r="7" fill="white"/><circle cx="72" cy="50" r="7" fill="white"/>
+      <circle cx="50" cy="51" r="3.5" fill="#333"/><circle cx="74" cy="51" r="3.5" fill="#333"/>
+      <circle cx="52" cy="48" r="1.5" fill="white"/><circle cx="76" cy="48" r="1.5" fill="white"/>
+      <path d="M46 66 Q60 80 74 66" stroke="#333" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+      <ellipse cx="43" cy="58" rx="7" ry="5" fill="#ffb7b2"/><ellipse cx="77" cy="58" rx="7" ry="5" fill="#ffb7b2"/>
+      <text x="20" y="22" font-size="18" fill="#ff6b6b">⭐</text>
+      <text x="82" y="20" font-size="16" fill="#4ecdc4">⭐</text>
+    </svg>
+    <div class="mascote-speech">Vocês arrasaram! 🎉</div>
+  </div>
+
+  <div class="slide-title reveal" data-delay="2">
+    <span class="hl">Parabéns,</span><br>Turma!
+  </div>
+  <div class="slide-sub reveal" data-delay="3" style="margin-bottom:16px;">
+    Hoje vocês aprenderam sobre sílabas de um jeito incrível! 🌟
+  </div>
+
+  <div class="reveal" data-delay="3" style="max-width:680px;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+    <div style="background:rgba(255,255,255,.07);border-radius:16px;padding:14px;text-align:center;">
+      <div style="font-size:28px;margin-bottom:4px;">📖</div>
+      <div style="font-family:'Fredoka One',cursive;color:var(--gold);font-size:15px;">Monossílaba</div>
+      <div style="color:rgba(255,255,255,.5);font-size:13px;">1 sílaba</div>
+    </div>
+    <div style="background:rgba(255,255,255,.07);border-radius:16px;padding:14px;text-align:center;">
+      <div style="font-size:28px;margin-bottom:4px;">✌️</div>
+      <div style="font-family:'Fredoka One',cursive;color:var(--c2);font-size:15px;">Dissílaba</div>
+      <div style="color:rgba(255,255,255,.5);font-size:13px;">2 sílabas</div>
+    </div>
+    <div style="background:rgba(255,255,255,.07);border-radius:16px;padding:14px;text-align:center;">
+      <div style="font-size:28px;margin-bottom:4px;">🖐️</div>
+      <div style="font-family:'Fredoka One',cursive;color:var(--c1);font-size:15px;">Trissílaba</div>
+      <div style="color:rgba(255,255,255,.5);font-size:13px;">3 sílabas</div>
+    </div>
+    <div style="background:rgba(255,255,255,.07);border-radius:16px;padding:14px;text-align:center;">
+      <div style="font-size:28px;margin-bottom:4px;">🦋</div>
+      <div style="font-family:'Fredoka One',cursive;color:var(--c4);font-size:15px;">Polissílaba</div>
+      <div style="color:rgba(255,255,255,.5);font-size:13px;">4+ sílabas</div>
+    </div>
+  </div>
+
+  <div class="reveal" data-delay="4" style="margin-top:16px;text-align:center;">
+    <div style="color:rgba(255,255,255,.4);font-size:13px;margin-bottom:8px;">Compartilhe com os alunos pelo WhatsApp! 📱</div>
+    <button onclick="fireworksFinal()" style="font-family:'Fredoka One',cursive;font-size:18px;background:linear-gradient(135deg,var(--gold),#f0932b);color:#333;border:none;padding:14px 36px;border-radius:50px;cursor:pointer;box-shadow:0 6px 20px rgba(249,202,36,.4);">
+      🎆 Soltar Fogos!
+    </button>
+  </div>
+</div>
+
+</div><!-- /slideshow -->
+
+<!-- ─── NAV BAR ─── -->
+<div id="nav-bar">
+  <button class="nav-btn" id="btn-prev" onclick="prevSlide()">◀ Anterior</button>
+  <div id="slide-counter">1 / 12<br><span style="font-size:11px;opacity:.5;">deslize ou use as setas</span></div>
+  <button class="nav-btn primary" id="btn-next-nav" onclick="nextSlide()">Próximo ▶</button>
+</div>
+
+<script>
+// ═══ AUDIO ═══
+const AC=new(window.AudioContext||window.webkitAudioContext)();
+document.addEventListener('click',()=>{if(AC.state==='suspended')AC.resume();},{once:true});
+function tone(f,d,t='sine',g=.25){try{const o=AC.createOscillator(),gn=AC.createGain();o.connect(gn);gn.connect(AC.destination);o.frequency.value=f;o.type=t;gn.gain.setValueAtTime(g,AC.currentTime);gn.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.start();o.stop(AC.currentTime+d);}catch(e){}}
+function melody(ns){ns.forEach(([f,d,t],i)=>setTimeout(()=>tone(f,d,t||'sine',.22),i*160));}
+const SND={
+  slide:()=>melody([[523,.08],[659,.1]]),
+  reveal:()=>tone(880,.1,'sine',.18),
+  correct:()=>melody([[784,.08],[988,.08],[1175,.18]]),
+  wrong:()=>tone(220,.3,'sawtooth',.25),
+  clap:()=>{for(let i=0;i<5;i++)setTimeout(()=>tone(180+Math.random()*80,.07,'sawtooth',.12),i*70);},
+  pop:()=>tone(660,.08),
+  firework:()=>{for(let i=0;i<4;i++)setTimeout(()=>melody([[600+i*150,.06],[800+i*150,.06],[1000+i*150,.15]]),i*100);},
+  levelup:()=>melody([[523,.07],[659,.07],[784,.07],[1047,.18]]),
+};
+
+// ═══ BG CANVAS ═══
+const cv=document.getElementById('bg-canvas'),cx=cv.getContext('2d');
+let stars=[];
+function resizeCv(){cv.width=innerWidth;cv.height=innerHeight;stars=Array.from({length:55},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*1.4+.4,v:Math.random()*.25+.08,a:Math.random()*Math.PI*2}));}
+function drawBg(){cx.clearRect(0,0,cv.width,cv.height);stars.forEach(s=>{s.y-=s.v;s.x+=Math.sin(s.a+Date.now()*.0004)*.15;if(s.y<0){s.y=cv.height;s.x=Math.random()*cv.width;}cx.beginPath();cx.arc(s.x,s.y,s.r,0,Math.PI*2);cx.fillStyle=`rgba(255,255,255,${.1+Math.abs(Math.sin(Date.now()*.0008+s.a))*.15})`;cx.fill();});requestAnimationFrame(drawBg);}
+window.addEventListener('resize',resizeCv);resizeCv();drawBg();
+
+// ═══ STAR FIELDS (decorative) ═══
+function makeStarField(id){const sf=document.getElementById(id);if(!sf)return;for(let i=0;i<18;i++){const s=document.createElement('div');s.className='star-big';s.textContent=['⭐','✨','🌟','💫'][i%4];s.style.cssText=`left:${Math.random()*90}%;top:${Math.random()*85}%;font-size:${14+Math.random()*20}px;animation-duration:${3+Math.random()*4}s;animation-delay:${Math.random()*3}s;opacity:${.2+Math.random()*.25};`;sf.appendChild(s);}}
+makeStarField('star-field-capa');makeStarField('star-field-final');
+
+// ═══ SLIDE ENGINE ═══
+const slides=document.querySelectorAll('.slide');
+const TOTAL=slides.length;
+let cur=0,modoAluno=false;
+
+function goSlide(n,dir=1){
+  if(n<0||n>=TOTAL)return;
+  const old=slides[cur];const nxt=slides[n];
+  old.classList.remove('active');
+  old.classList.add(dir>0?'exit-left':'');
+  setTimeout(()=>old.classList.remove('exit-left'),500);
+  nxt.classList.add('active');
+  cur=n;
+  triggerReveals(nxt);
+  updateNav();
+  SND.slide();
+  if(n===TOTAL-1)setTimeout(fireworksFinal,600);
+}
+function nextSlide(){if(cur<TOTAL-1)goSlide(cur+1,1);}
+function prevSlide(){if(cur>0)goSlide(cur-1,-1);}
+function updateNav(){
+  document.getElementById('progress-bar').style.width=((cur+1)/TOTAL*100)+'%';
+  document.getElementById('slide-counter').innerHTML=`${cur+1} / ${TOTAL}<br><span style="font-size:11px;opacity:.5;">${modoAluno?'Modo Aluno':'deslize ou use as setas'}</span>`;
+  document.getElementById('btn-prev').style.opacity=cur===0?'.3':'1';
+  document.getElementById('btn-next-nav').style.opacity=cur===TOTAL-1?'.3':'1';
+}
+
+// ═══ REVEAL ANIMATIONS ═══
+function triggerReveals(sl){
+  sl.querySelectorAll('.reveal').forEach(el=>el.classList.remove('show'));
+  setTimeout(()=>sl.querySelectorAll('.reveal').forEach(el=>el.classList.add('show')),80);
+  // auto reveal chips
+  sl.querySelectorAll('.sil-chip:not(.show)').forEach((el,i)=>setTimeout(()=>{el.classList.add('show');SND.reveal();},200+i*220));
+}
+triggerReveals(slides[0]);
+setTimeout(()=>['cap0','cap1','cap2'].forEach((id,i)=>setTimeout(()=>{const e=document.getElementById(id);if(e){e.classList.add('show');SND.reveal();}},i*280+800)),400);
+
+// ═══ SWIPE ═══
+let ts=0,tx=0;
+document.addEventListener('touchstart',e=>{ts=Date.now();tx=e.touches[0].clientX;});
+document.addEventListener('touchend',e=>{
+  const dt=Date.now()-ts,dx=e.changedTouches[0].clientX-tx;
+  if(dt<400&&Math.abs(dx)>60){dx<0?nextSlide():prevSlide();}
+});
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' ')nextSlide();if(e.key==='ArrowLeft')prevSlide();});
+
+// ═══ MODO PROFESSOR / ALUNO ═══
+function toggleModo(){
+  modoAluno=!modoAluno;
+  document.getElementById('modo-badge').textContent=modoAluno?'👨‍🏫 Modo Professor':'👨‍🏫 Modo Professor';
+  document.getElementById('modo-aluno-badge').style.display=modoAluno?'block':'none';
+  document.getElementById('nav-bar').style.display=modoAluno?'none':'flex';
+  showToast(modoAluno?'📱 Modo Aluno ativado!':'👨‍🏫 Modo Professor ativado!');
+}
+
+// ═══ TOAST ═══
+let tt;
+function showToast(msg,d=2200){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),d);}
+
+// ═══ PARTICLES ═══
+const CORES=['#ff6b6b','#4ecdc4','#ffe66d','#a29bfe','#fd79a8','#f9ca24'];
+function fireworks(cx,cy,n=20){
+  for(let i=0;i<n;i++){
+    const p=document.createElement('div');p.className='particle';
+    const a=(i/n)*360,d=70+Math.random()*110;
+    p.style.cssText=`left:${cx}px;top:${cy}px;width:${5+Math.random()*8}px;height:${5+Math.random()*8}px;background:${CORES[i%CORES.length]};--ptx:translateX(${Math.cos(a*Math.PI/180)*d}px);--pty:translateY(${Math.sin(a*Math.PI/180)*d}px);animation-delay:${Math.random()*.25}s;`;
+    document.body.appendChild(p);
+  }
+  setTimeout(()=>document.querySelectorAll('.particle').forEach(p=>p.remove()),2300);
+}
+function fireworksFinal(){
+  SND.firework();
+  setTimeout(()=>fireworks(innerWidth*.2,innerHeight*.3,18),0);
+  setTimeout(()=>fireworks(innerWidth*.8,innerHeight*.4,18),200);
+  setTimeout(()=>fireworks(innerWidth*.5,innerHeight*.2,22),400);
+  setTimeout(()=>fireworks(innerWidth*.3,innerHeight*.6,15),600);
+  setTimeout(()=>fireworks(innerWidth*.7,innerHeight*.5,15),800);
+}
+
+// ═══ CONCEITO CARD POP ═══
+function popCard(el){
+  el.style.transform='scale(1.08)';SND.pop();
+  setTimeout(()=>el.style.transform='',200);
+}
+
+// ═══ DEMO QUEIXO ═══
+function animQueixo(){
+  const chips=document.querySelectorAll('#demo-queixo .sil-chip');
+  chips.forEach((c,i)=>setTimeout(()=>{c.style.transform='scale(1.4) translateY(-8px)';SND.clap();setTimeout(()=>c.style.transform='',200);},i*400));
+}
+
+// ═══ QUIZ ENGINE ═══
+const QUIZZES={
+  q1:{correct:2,word:'MESA',sils:['ME','SA'],msg_ok:'✅ CERTO! ME — SA = 2 sílabas = Dissílaba!',msg_err:'❌ Quase! ME — SA = 2 sílabas!'},
+  q2:{correct:'a',msg_ok:'✅ PERFEITO! BOR — BO — LE — TA = 4 sílabas!',msg_err:'❌ Bata palmas: BOR — BO — LE — TA. Opção A!'},
+  q3:{correct:'d',msg_ok:'✅ INCRÍVEL! FE-LI-CI-DA-DE = 5 sílabas = Polissílaba!',msg_err:'❌ Conta as cores: FE-LI-CI-DA-DE = 5 sílabas = Polissílaba!'},
+};
+function answerQ(btn,qid,ans){
+  const q=QUIZZES[qid];
+  document.querySelectorAll(`#${qid}-opts .q-opt`).forEach(b=>b.classList.add('disabled'));
+  const ok=ans===q.correct;
+  btn.classList.add(ok?'correct':'wrong');
+  document.getElementById(`${qid}-fb`).textContent=ok?q.msg_ok:q.msg_err;
+  document.getElementById(`${qid}-fb`).style.color=ok?'#4ecdc4':'#ff6b6b';
+  if(ok){SND.correct();fireworks(btn.getBoundingClientRect().left+btn.offsetWidth/2,btn.getBoundingClientRect().top,12);}
+  else SND.wrong();
+  if(qid==='q1'&&ok){
+    const row=document.getElementById('q1-sils');row.innerHTML='';
+    ['ME','SA'].forEach((s,i)=>{const el=document.createElement('div');el.className=`sil-chip c${i}`;el.textContent=s;row.appendChild(el);setTimeout(()=>{el.classList.add('show');SND.reveal();},i*300+200);});
+  }
+}
+
+// ═══ PALMAS SLIDE (word builder) ═══
+const WB_WORDS=[
+  {p:'BOLA',s:['BO','LA']},{p:'PATO',s:['PA','TO']},{p:'MESA',s:['ME','SA']},
+  {p:'SAPATO',s:['SA','PA','TO']},{p:'CADELA',s:['CA','DE','LA']},{p:'BORBOLETA',s:['BOR','BO','LE','TA']},
+];
+let wbIdx=0,wbSilIdx=0,wbDone=false;
+function wbLoad(){
+  wbSilIdx=0;wbDone=false;
+  const w=WB_WORDS[wbIdx];
+  document.getElementById('wb-lbl').textContent=`PALAVRA ${wbIdx+1} DE ${WB_WORDS.length}`;
+  const box=document.getElementById('wb-sils');box.innerHTML='';
+  w.s.forEach((s,i)=>{const el=document.createElement('div');el.className=`sil-chip c${i%5}`;el.id=`wbs${i}`;el.textContent=s;box.appendChild(el);});
+  document.getElementById('wb-full').textContent=w.p;
+  document.getElementById('wb-full').classList.remove('show');
+  document.getElementById('wb-count').classList.remove('show');
+}
+function wbClap(){
+  if(wbDone)return;
+  const w=WB_WORDS[wbIdx];
+  SND.clap();
+  // Palma visual
+  const pb=document.getElementById('palma-btn');pb.style.transform='scale(.75)';setTimeout(()=>pb.style.transform='',150);
+  const pf=document.createElement('div');pf.className='palma-fly';pf.textContent='👏';
+  pf.style.cssText=`left:${20+Math.random()*60}%;bottom:120px;`;document.body.appendChild(pf);setTimeout(()=>pf.remove(),1500);
+  if(wbSilIdx<w.s.length){
+    const el=document.getElementById(`wbs${wbSilIdx}`);if(el){el.classList.add('show');SND.reveal();}
+    wbSilIdx++;
+    if(wbSilIdx===w.s.length){
+      wbDone=true;
+      setTimeout(()=>{
+        document.getElementById('wb-full').classList.add('show');
+        const names=['monossílaba','dissílaba','trissílaba','polissílaba','polissílaba'];
+        const nm=names[Math.min(w.s.length-1,4)];
+        const c=document.getElementById('wb-count');
+        c.innerHTML=`<strong>${w.s.length}</strong> sílaba${w.s.length>1?'s':''} — <strong>${nm}!</strong>`;
+        c.classList.add('show');SND.levelup();
+        fireworks(innerWidth/2,innerHeight*.45,15);
+      },300);
+    }
+  }
+}
+function wbNext(){
+  wbIdx=(wbIdx+1)%WB_WORDS.length;
+  // clear chips first
+  document.getElementById('wb-sils').innerHTML='';
+  wbLoad();SND.slide();
+}
+wbLoad();
+
+updateNav();
+</script>
+</body>
+</html>
